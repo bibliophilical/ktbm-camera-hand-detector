@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KTBM AI Studio — Pengesan Kod Tangan Bahasa Melayu & Latihan Frasa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e32',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .mirror-x {
+      transform: scaleX(-1);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .recording-pulse {
+      animation: pulse-ring 1.1s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-900 text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">KTBM AI Studio</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Kod Tangan Bahasa Melayu</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Pengesan Isyarat Masa Nyata &amp; Latihan Frasa Tersuai (MediaPipe + KNN)</p>
+        </div>
+      </div>
+
+      <!-- Status Pills & Cloud Sync Button -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="mpStatusPill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-slate-300">
+          <span id="mpStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="mpStatusText">Memuatkan MediaPipe...</span>
+        </div>
+
+        <button id="openCloudModalBtn" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-sky-400 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+          <span id="cloudBtnLabel">Segerak Awan (Firebase)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Workspace Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- LEFT COLUMN: Webcam Vision, Live Prediction & KTBM Sentence Builder (7 cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- Camera Viewport Card -->
+      <div class="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-xl flex flex-col">
+        <!-- Camera Top Toolbar -->
+        <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="camModeBadge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300">Kamera Belum Aktif</span>
+            <span id="handsDetectedBadge" class="px-2.5 py-1 rounded-lg bg-slate-800/70 text-xs font-mono text-sky-400">0 Tangan</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="startCamBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-md shadow-emerald-500/20 cursor-pointer">
+              Hidupkan Kamera
+            </button>
+            <button id="toggleSimBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 font-semibold text-xs transition cursor-pointer">
+              Mod Simulasi (Tanpa Kamera)
+            </button>
+          </div>
+        </div>
+
+        <!-- Video + Canvas Stage -->
+        <div class="relative w-full aspect-video bg-slate-950 flex items-center justify-center overflow-hidden">
+          <video id="webcamVideo" class="absolute inset-0 w-full h-full object-cover mirror-x hidden" autoplay playsinline muted></video>
+          <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full object-cover pointer-events-none"></canvas>
+
+          <!-- Empty / Fallback State Overlay -->
+          <div id="cameraPlaceholder" class="relative z-10 text-center p-6 max-w-md flex flex-col items-center gap-3">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h2 class="text-base font-bold text-white">Sedia Untuk Mengesan Isyarat KTBM</h2>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Klik <strong class="text-emerald-400">Hidupkan Kamera</strong> untuk pengesanan 2 tangan masa nyata, atau gunakan <strong class="text-sky-400">Mod Simulasi</strong> jika menguji tanpa kamera web.
+            </p>
+          </div>
+
+          <!-- Top-Left Live Prediction HUD -->
+          <div id="liveHud" class="hidden absolute top-3 left-3 z-20 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 flex items-center gap-3 shadow-lg max-w-[85%]">
+            <!-- Circular Hold-to-Confirm Ring -->
+            <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+              <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="20" stroke="#1e293b" stroke-width="4" fill="none" />
+                <circle id="holdProgressCircle" cx="24" cy="24" r="20" stroke="#10b981" stroke-width="4" fill="none"
+                        stroke-dasharray="125.66" stroke-dashoffset="125.66" stroke-linecap="round" />
+              </svg>
+              <span id="holdPercentText" class="absolute text-[10px] font-mono font-bold text-emerald-400">0%</span>
+            </div>
+
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="predCategoryBadge" class="text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Menunggu</span>
+                <span id="predConfidenceText" class="text-[11px] font-mono text-slate-400">0%</span>
+              </div>
+              <div id="predLabelText" class="text-lg sm:text-xl font-extrabold text-white truncate mt-0.5">—</div>
+            </div>
+          </div>
+
+          <!-- Simulation Mode Quick Selector Bar (Visible only in Sim Mode) -->
+          <div id="simControlBar" class="hidden absolute bottom-3 inset-x-3 z-20 bg-slate-950/90 backdrop-blur-md border border-sky-500/40 rounded-2xl p-2.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-[11px] text-sky-300 font-semibold px-1">
+              <span>Mod Simulasi Aktif — Pilih Isyarat KTBM untuk Disimulasikan:</span>
+              <button id="stopSimBtn" class="text-rose-400 hover:underline cursor-pointer">Tamat Simulasi</button>
+            </div>
+            <div id="simSignButtons" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Detection Sensitivity & Hold Timer Controls -->
+        <div class="px-4 py-3 bg-slate-900/70 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="flex items-center justify-between gap-3 bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800/80">
+            <label for="holdDurationRange" class="text-slate-300 font-medium whitespace-nowrap">Tempoh Kunci Isyarat:</label>
+            <div class="flex items-center gap-2 flex-1 justify-end">
+              <input id="holdDurationRange" type="range" min="0.4" max="2.0" step="0.1" value="0.8" class="w-24 accent-emerald-500 cursor-pointer" />
+              <span id="holdDurationVal" class="font-mono font-bold text-emerald-400 w-9 text-right">0.8s</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-800/80">
+            <label for="confThresholdRange" class="text-slate-300 font-medium whitespace-nowrap">Ambang Keyakinan:</label>
+            <div class="flex items-center gap-2 flex-1 justify-end">
+              <input id="confThresholdRange" type="range" min="45" max="95" step="5" value="65" class="w-24 accent-sky-500 cursor-pointer" />
+              <span id="confThresholdVal" class="font-mono font-bold text-sky-400 w-9 text-right">65%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smart KTBM Sentence Builder & Bahasa Melayu TTS Card -->
+      <div class="bg-slate-950 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>Pembina Ayat Pintar KTBM</span>
+              <span class="text-[11px] font-normal text-slate-400">(Ejaan Huruf + Imbuhan + Frasa)</span>
+            </h2>
+          </div>
+
+          <!-- Auto-Speak Toggle -->
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+            <input id="autoSpeakToggle" type="checkbox" class="sr-only peer" checked />
+            <div class="w-8 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all relative peer-checked:bg-emerald-500"></div>
+            <span class="text-xs font-medium text-slate-300">Auto-Sebut (TTS)</span>
+          </label>
+        </div>
+
+        <!-- Sentence Output Box -->
+        <div class="relative bg-slate-900 border border-slate-800 rounded-xl p-3.5 min-h-[84px] flex flex-col justify-between">
+          <div id="sentenceDisplay" class="text-lg sm:text-xl font-bold tracking-wide text-emerald-300 break-words leading-relaxed">
+            <span class="text-slate-500 font-normal text-sm">Tunjukkan isyarat tangan atau klik butang di bawah untuk membina ayat Bahasa Melayu...</span>
+          </div>
+          <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
+            <span id="grammarHintText">Petua Tatabahasa KTBM: Huruf berturut digabung menjadi perkataan; imbuhan <code class="text-sky-400">me-</code> &amp; <code class="text-sky-400">-kan</code> bercantum automatik.</span>
+            <span id="ttsVoiceStatus" class="font-mono text-slate-500 shrink-0 ml-2">Suara: ms-MY</span>
+          </div>
+        </div>
+
+        <!-- Sentence Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="speakSentenceBtn" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg shadow-emerald-500/20 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <span>Sebut Ayat</span>
+          </button>
+
+          <button id="addSpaceBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition cursor-pointer">
+            + Ruang (Space)
+          </button>
+
+          <button id="backspaceBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold text-xs transition cursor-pointer">
+            ⌫ Padam Akhir
+          </button>
+
+          <button id="clearSentenceBtn" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold text-xs transition cursor-pointer">
+            Kosongkan
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Custom Phrase Training Studio & KTBM Library (5 cols) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Custom Phrase & Sign Training Studio Card -->
+      <div class="bg-slate-950 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              <span>Latih Frasa &amp; Isyarat Tersuai</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Rakam isyarat baharu atau tambah sampel pada isyarat sedia ada.</p>
+          </div>
+          <span class="px-2 py-1 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20 font-mono text-[11px] font-bold">KNN 126D</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="customLabelInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Label Perkataan / Frasa KTBM</label>
+            <input id="customLabelInput" type="text" placeholder="cth: Selamat Pagi, Cikgu..."
+                   class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-xs text-white placeholder-slate-500" />
+          </div>
+
+          <div>
+            <label for="customCategorySelect" class="block text-[11px] font-semibold text-slate-400 mb-1">Kategori Tatabahasa</label>
+            <select id="customCategorySelect" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-xs text-white">
+              <option value="Frasa Tersuai">Frasa Tersuai (Perkataan Penuh)</option>
+              <option value="Kata Ganti & Ucapan">Kata Ganti &amp; Ucapan KTBM</option>
+              <option value="Huruf KTBM">Huruf KTBM (Ejaan Jari)</option>
+              <option value="Imbuhan KTBM">Imbuhan KTBM (me- / -kan)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hold-to-Record Button + Progress -->
+        <div class="flex flex-col gap-2">
+          <button id="recordSampleBtn"
+                  class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-sky-500/15 transition select-none flex items-center justify-center gap-2 cursor-pointer">
+            <span id="recordDot" class="w-2.5 h-2.5 rounded-full bg-slate-950"></span>
+            <span id="recordBtnText">Rakam Sampel (Tahan 2 Saat)</span>
+          </button>
+
+          <!-- Recording Progress Bar -->
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+            <div id="recordProgressBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 w-0 transition-all duration-75"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span id="recordStatusHint">Tahan butang di atas sambil menunjukkan isyarat tangan.</span>
+            <span id="recordFrameCounter" class="font-mono text-sky-400">0 / 25 bingkai</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KTBM Vocabulary Library & Sample Management Card -->
+      <div class="bg-slate-950 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3 flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Perpustakaan Isyarat KTBM</h2>
+            <p class="text-[11px] text-slate-400"><span id="totalSignsCount" class="text-emerald-400 font-bold">0</span> isyarat aktif • <span id="totalSamplesCount" class="text-sky-400 font-bold">0</span> vektor sampel</p>
+          </div>
+
+          <!-- JSON Export / Import / Reset -->
+          <div class="flex items-center gap-1.5">
+            <button id="exportJsonBtn" title="Eksport JSON" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300 transition cursor-pointer">
+              Eksport JSON
+            </button>
+            <label title="Import JSON" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300 transition cursor-pointer">
+              Import
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="resetDefaultsBtn" title="Tetapkan Semula" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[11px] font-semibold text-rose-300 transition cursor-pointer">
+              Set Semula
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div id="categoryFilterTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <button data-cat="SEMUA" class="cat-tab px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] whitespace-nowrap cursor-pointer">Semua</button>
+          <button data-cat="Frasa Tersuai" class="cat-tab px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-slate-800 font-semibold text-[11px] whitespace-nowrap cursor-pointer">Frasa Tersuai</button>
+          <button data-cat="Kata Ganti & Ucapan" class="cat-tab px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-slate-800 font-semibold text-[11px] whitespace-nowrap cursor-pointer">Kata Ganti &amp; Ucapan</button>
+          <button data-cat="Huruf KTBM" class="cat-tab px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-slate-800 font-semibold text-[11px] whitespace-nowrap cursor-pointer">Huruf KTBM</button>
+          <button data-cat="Imbuhan KTBM" class="cat-tab px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-slate-800 font-semibold text-[11px] whitespace-nowrap cursor-pointer">Imbuhan KTBM</button>
+        </div>
+
+        <!-- Vocabulary List Container -->
+        <div id="vocabListContainer" class="flex-1 max-h-[380px] overflow-y-auto pr-1 flex flex-col gap-2">
+          <!-- Dynamically populated sign cards -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Firebase Cloud Sync Modal -->
+  <div id="cloudModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Segerak Awan Firebase (Bilik Darjah)</h3>
+            <p class="text-[11px] text-slate-400">Kongsi perpustakaan frasa KTBM merentas peranti murid &amp; guru.</p>
+          </div>
+        </div>
+        <button id="closeCloudModalBtn" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex flex-col gap-3 text-xs">
+        <div>
+          <label for="firebaseUrlInput" class="block font-semibold text-slate-300 mb-1">URL Firebase Realtime Database atau JSON Config</label>
+          <textarea id="firebaseUrlInput" rows="4" placeholder='Contoh URL: https://ktbm-kelas-default-rtdb.asia-southeast1.firebasedatabase.app&#10;ATAU tampal objek JSON firebaseConfig anda di sini...'
+                    class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none font-mono text-[11px] text-slate-200"></textarea>
+        </div>
+
+        <div>
+          <label for="classroomRoomInput" class="block font-semibold text-slate-300 mb-1">Kod Bilik Darjah / Koleksi</label>
+          <input id="classroomRoomInput" type="text" value="ktbm_kelas_utama"
+                 class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:outline-none font-mono text-xs text-emerald-400" />
+        </div>
+
+        <div id="firebaseSyncStatusBox" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-400">
+          Status: <span id="firebaseSyncStatusText" class="text-slate-300 font-semibold">Disimpan secara tempatan (LocalStorage)</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="loadFromFirebaseBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold text-xs transition cursor-pointer">
+          Muat Turun dari Awan
+        </button>
+        <button id="syncToFirebaseBtn" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition shadow-lg shadow-sky-500/20 cursor-pointer">
+          Simpan &amp; Muat Naik ke Awan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Replaces window.confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl flex flex-col gap-4">
+      <h3 id="confirmModalTitle" class="text-sm font-extrabold text-white">Sahkan Tindakan</h3>
+      <p id="confirmModalMessage" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer">Batal</button>
+        <button id="confirmOkBtn" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer">Teruskan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Logic (ES Module with MediaPipe Tasks Vision) -->
+  <script type="module">
+    import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+    // =========================================================================
+    // 1. GLOBAL STATE & CONFIGURATION
+    // =========================================================================
+    const STORAGE_KEY = "ktbm_ai_studio_dataset_v1";
+    const FIREBASE_CFG_KEY = "ktbm_ai_studio_firebase_cfg_v1";
+
+    let handLandmarker = null;
+    let isCameraRunning = false;
+    let isSimulationMode = false;
+    let simulatedSignLabel = null;
+    let lastVideoTime = -1;
+    let animationFrameId = null;
+
+    // Latest extracted 126D normalized feature vector & raw landmarks
+    let latestFeatureVector = null;
+    let latestDetectedHandsCount = 0;
+
+    // KNN Dataset: Array of { label: string, category: string, samples: number[][], isDefault?: boolean }
+    let ktbmDataset = [];
+    let activeCategoryFilter = "SEMUA";
+
+    // Hold-to-Confirm State
+    let currentCandidateLabel = null;
+    let candidateHoldStartTime = 0;
+    let lastCommittedLabel = null;
+    let lastCommitTimestamp = 0;
+    let holdDurationMs = 800;
+    let confidenceThreshold = 0.65;
+
+    // KTBM Smart Sentence State
+    // Tokens: { text: string, category: string }
+    let sentenceTokens = [];
+
+    // Custom Sample Recording State
+    let isRecordingSamples = false;
+    let recordingTargetLabel = "";
+    let recordingTargetCategory = "Frasa Tersuai";
+    let recordedBuffer = [];
+    let recordStartTime = 0;
+    const RECORD_DURATION_MS = 2000;
+    const TARGET_RECORD_FRAMES = 25;
+
+    // DOM Elements
+    const videoEl = document.getElementById("webcamVideo");
+    const canvasEl = document.getElementById("overlayCanvas");
+    const ctx = canvasEl.getContext("2d");
+    const cameraPlaceholder = document.getElementById("cameraPlaceholder");
+    const liveHud = document.getElementById("liveHud");
+    const mpStatusDot = document.getElementById("mpStatusDot");
+    const mpStatusText = document.getElementById("mpStatusText");
+    const camModeBadge = document.getElementById("camModeBadge");
+    const handsDetectedBadge = document.getElementById("handsDetectedBadge");
+
+    // =========================================================================
+    // 2. TOAST & CUSTOM CONFIRMATION HELPERS (No alert/confirm)
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const colors = {
+        success: "bg-emerald-950/95 border-emerald-500/50 text-emerald-200",
+        error: "bg-rose-950/95 border-rose-500/50 text-rose-200",
+        info: "bg-slate-900/95 border-sky-500/50 text-sky-200"
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function showConfirmDialog(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("confirmModal");
+        document.getElementById("confirmModalTitle").textContent = title;
+        document.getElementById("confirmModalMessage").textContent = message;
+        modal.classList.remove("hidden");
+
+        const cleanup = (result) => {
+          modal.classList.add("hidden");
+          document.getElementById("confirmOkBtn").onclick = null;
+          document.getElementById("confirmCancelBtn").onclick = null;
+          resolve(result);
+        };
+
+        document.getElementById("confirmOkBtn").onclick = () => cleanup(true);
+        document.getElementById("confirmCancelBtn").onclick = () => cleanup(false);
+      });
+    }
+
+    // =========================================================================
+    // 3. SYNTHETIC / HEURISTIC KTBM HAND LANDMARK GENERATOR
+    //    Generates realistic normalized 21-point hand skeletons for built-in
+    //    KTBM fingerspelling, pronouns/greetings, and affixes so the app
+    //    works out-of-the-box and powers Simulation Mode.
+    // =========================================================================
+    function buildSyntheticHand21(fingerStates, options = {}) {
+      // fingerStates: { thumb, index, middle, ring, pinky } -> 'extended' | 'curled' | 'half' | 'across'
+      // Coordinates are already normalized around wrist (0,0,0) with wrist->middleMCP = 1.0
+      const pts = Array.from({ length: 21 }, () => [0, 0, 0]);
+      const spread = options.spread || 0.22;
+      const tiltX = options.tiltX || 0;
+
+      // Wrist = 0
+      pts[0] = [0, 0, 0];
+
+      // Finger base MCPs (Index=5, Middle=9, Ring=13, Pinky=17)
+      const mcpX = [-0.36, -0.12, 0.12, 0.35];
+      const mcpY = [-0.95, -1.0, -0.95, -0.86];
+      const fingerKeys = ["index", "middle", "ring", "pinky"];
+      const baseIndices = [5, 9, 13, 17];
+
+      fingerKeys.forEach((key, idx) => {
+        const base = baseIndices[idx];
+        const state = fingerStates[key] || "curled";
+        const bx = mcpX[idx] + tiltX * 0.2;
+        const by = mcpY[idx];
+        pts[base] = [bx, by, 0];
+
+        const fanOut = (idx - 1.5) * spread;
+        if (state === "extended") {
+          pts[base + 1] = [bx + fanOut * 0.4, by - 0.42, -0.02];
+          pts[base + 2] = [bx + fanOut * 0.7, by - 0.78, -0.03];
+          pts[base + 3] = [bx + fanOut * 1.0, by - 1.12, -0.04];
+        } else if (state === "half") {
+          // Curved C / O shape
+          pts[base + 1] = [bx + fanOut * 0.3, by - 0.35, -0.15];
+          pts[base + 2] = [bx + fanOut * 0.2 - 0.12, by - 0.52, -0.35];
+          pts[base + 3] = [bx - 0.18, by - 0.42, -0.48];
+        } else {
+          // Curled into palm
+          pts[base + 1] = [bx * 0.95, by - 0.22, -0.16];
+          pts[base + 2] = [bx * 0.85, by + 0.08, -0.24];
+          pts[base + 3] = [bx * 0.78, by + 0.26, -0.18];
+        }
+      });
+
+      // Thumb (landmarks 1, 2, 3, 4)
+      const tState = fingerStates.thumb || "curled";
+      pts[1] = [-0.28, -0.25, -0.05];
+      if (tState === "extended") {
+        // Outward L or Y thumb
+        pts[2] = [-0.55, -0.45, -0.08];
+        pts[3] = [-0.82, -0.58, -0.10];
+        pts[4] = [-1.05, -0.68, -0.12];
+      } else if (tState === "up") {
+        // Upright alongside fist (letter A)
+        pts[2] = [-0.46, -0.52, -0.06];
+        pts[3] = [-0.48, -0.82, -0.07];
+        pts[4] = [-0.46, -1.08, -0.08];
+      } else if (tState === "half") {
+        // Curved C / O thumb
+        pts[2] = [-0.48, -0.42, -0.18];
+        pts[3] = [-0.52, -0.62, -0.32];
+        pts[4] = [-0.36, -0.68, -0.44];
+      } else {
+        // Tucked across palm (B, S, D, I, V, W)
+        pts[2] = [-0.32, -0.44, -0.14];
+        pts[3] = [-0.14, -0.52, -0.22];
+        pts[4] = [0.05, -0.54, -0.25];
+      }
+
+      return pts.flat();
+    }
+
+    function createJitteredSamples(rightHand63, leftHand63 = null, count = 6, jitter = 0.025) {
+      const zero63 = new Array(63).fill(0);
+      const base126 = [
+        ...(leftHand63 || zero63),
+        ...(rightHand63 || zero63)
+      ];
+      const samples = [];
+      for (let s = 0; s < count; s++) {
+        const vec = base126.map((val, i) => {
+          if (val === 0 && ((i < 63 && !leftHand63) || (i >= 63 && !rightHand63))) return 0;
+          const noise = s === 0 ? 0 : (Math.random() - 0.5) * 2 * jitter;
+          return Number((val + noise).toFixed(4));
+        });
+        samples.push(vec);
+      }
+      return samples;
+    }
+
+    function getDefaultKTBMDataset() {
+      const templates = [
+        // --- Huruf KTBM (Fingerspelling) ---
+        {
+          label: "A",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "up", index: "curled", middle: "curled", ring: "curled", pinky: "curled" })
+        },
+        {
+          label: "B",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "curled", index: "extended", middle: "extended", ring: "extended", pinky: "extended" }, { spread: 0.06 })
+        },
+        {
+          label: "C",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "half", index: "half", middle: "half", ring: "half", pinky: "half" }, { spread: 0.08 })
+        },
+        {
+          label: "D",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "half", index: "extended", middle: "half", ring: "half", pinky: "half" })
+        },
+        {
+          label: "I",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "curled", index: "curled", middle: "curled", ring: "curled", pinky: "extended" })
+        },
+        {
+          label: "L",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "extended", index: "extended", middle: "curled", ring: "curled", pinky: "curled" })
+        },
+        {
+          label: "O",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "half", index: "half", middle: "half", ring: "half", pinky: "half" }, { spread: 0.02 })
+        },
+        {
+          label: "S",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "curled", index: "curled", middle: "curled", ring: "curled", pinky: "curled" })
+        },
+        {
+          label: "V",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "curled", index: "extended", middle: "extended", ring: "curled", pinky: "curled" }, { spread: 0.34 })
+        },
+        {
+          label: "W",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "curled", index: "extended", middle: "extended", ring: "extended", pinky: "curled" }, { spread: 0.28 })
+        },
+        {
+          label: "Y",
+          category: "Huruf KTBM",
+          right: buildSyntheticHand21({ thumb: "extended", index: "curled", middle: "curled", ring: "curled", pinky: "extended" })
+        },
+
+        // --- Kata Ganti & Ucapan KTBM ---
+        {
+          label: "Saya",
+          category: "Kata Ganti & Ucapan",
+          right: buildSyntheticHand21({ thumb: "up", index: "extended", middle: "curled", ring: "curled", pinky: "curled" }, { tiltX: 0.35 })
+        },
+        {
+          label: "Awak",
+          category: "Kata Ganti & Ucapan",
+          right: buildSyntheticHand21({ thumb: "curled", index: "extended", middle: "curled", ring: "curled", pinky: "curled" }, { tiltX: -0.25 })
+        },
+        {
+          label: "Terima Kasih",
+          category: "Kata Ganti & Ucapan",
+          right: buildSyntheticHand21({ thumb: "extended", index: "extended", middle: "extended", ring: "extended", pinky: "extended" }, { spread: 0.14, tiltX: 0.25 })
+        },
+        {
+          label: "Tolong",
+          category: "Kata Ganti & Ucapan",
+          right: buildSyntheticHand21({ thumb: "up", index: "curled", middle: "curled", ring: "curled", pinky: "curled" }),
+          left: buildSyntheticHand21({ thumb: "extended", index: "extended", middle: "extended", ring: "extended", pinky: "extended" }, { spread: 0.1 })
+        },
+        {
+          label: "Ya",
+          category: "Kata Ganti & Ucapan",
+          right: buildSyntheticHand21({ thumb: "up", index: "curled", middle: "curled", ring: "curled", pinky: "curled" }, { tiltX: 0.45 })
+        },
+        {
+          label: "Tidak",
+          category: "Kata Ganti & Ucapan",
+          right: buildSyntheticHand21({ thumb: "extended", index: "extended", middle: "extended", ring: "curled", pinky: "curled" }, { spread: 0.35 })
+        },
+
+        // --- Imbuhan KTBM (Grammatical Affixes) ---
+        {
+          label: "me-",
+          category: "Imbuhan KTBM",
+          right: buildSyntheticHand21({ thumb: "curled", index: "extended", middle: "extended", ring: "extended", pinky: "curled" }, { spread: 0.08, tiltX: -0.3 })
+        },
+        {
+          label: "-kan",
+          category: "Imbuhan KTBM",
+          right: buildSyntheticHand21({ thumb: "up", index: "extended", middle: "extended", ring: "curled", pinky: "curled" }, { spread: 0.25 })
+        },
+        {
+          label: "-lah",
+          category: "Imbuhan KTBM",
+          right: buildSyntheticHand21({ thumb: "extended", index: "extended", middle: "curled", ring: "curled", pinky: "extended" })
+        }
+      ];
+
+      return templates.map(item => ({
+        label: item.label,
+        category: item.category,
+        samples: createJitteredSamples(item.right, item.left || null, 6, 0.02),
+        isDefault: true
+      }));
+    }
+
+    // =========================================================================
+    // 4. DATASET PERSISTENCE (LocalStorage + JSON Import/Export)
+    // =========================================================================
+    function loadDatasetFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            ktbmDataset = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("Gagal membaca localStorage:", err);
+      }
+      ktbmDataset = getDefaultKTBMDataset();
+      saveDatasetToStorage();
+    }
+
+    function saveDatasetToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ktbmDataset));
+      } catch (err) {
+        showToast("Amaran: Storan tempatan penuh.", "error");
+      }
+      renderVocabularyUI();
+      renderSimulationButtons();
+    }
+
+    // =========================================================================
+    // 5. TWO-HAND 126D COORDINATE NORMALIZATION & WEIGHTED KNN CLASSIFIER
+    // =========================================================================
+    function normalizeSingleHand21(landmarks) {
+      // landmarks: array of 21 { x, y, z }
+      const wrist = landmarks[0];
+      const middleMcp = landmarks[9];
+      const dx = middleMcp.x - wrist.x;
+      const dy = middleMcp.y - wrist.y;
+      const dz = (middleMcp.z || 0) - (wrist.z || 0);
+      const scale = Math.hypot(dx, dy, dz) || 1e-6;
+
+      const normalized = new Array(63);
+      for (let i = 0; i < 21; i++) {
+        const lm = landmarks[i];
+        normalized[i * 3] = (lm.x - wrist.x) / scale;
+        normalized[i * 3 + 1] = (lm.y - wrist.y) / scale;
+        normalized[i * 3 + 2] = ((lm.z || 0) - (wrist.z || 0)) / scale;
+      }
+      return normalized;
+    }
+
+    function extract126DFeatureVector(results) {
+      // results from HandLandmarker.detectForVideo
+      let left63 = new Array(63).fill(0);
+      let right63 = new Array(63).fill(0);
+
+      if (!results || !results.landmarks || results.landmarks.length === 0) {
+        return null;
+      }
+
+      results.landmarks.forEach((landmarks, idx) => {
+        // Because webcam is mirrored visually, MediaPipe's handedness label is preserved consistently
+        const handednessObj = results.handednesses?.[idx]?.[0];
+        const categoryName = handednessObj?.categoryName || (idx === 0 ? "Right" : "Left");
+        const norm63 = normalizeSingleHand21(landmarks);
+
+        if (categoryName === "Left") {
+          left63 = norm63;
+        } else {
+          right63 = norm63;
+        }
+      });
+
+      return [...left63, ...right63];
+    }
+
+    function euclideanDistance126(vecA, vecB) {
+      let sumSq = 0;
+      for (let i = 0; i < 126; i++) {
+        const diff = vecA[i] - vecB[i];
+        sumSq += diff * diff;
+      }
+      return Math.sqrt(sumSq);
+    }
+
+    function classifyKNN(featureVec, k = 5) {
+      if (!featureVec || ktbmDataset.length === 0) return null;
+
+      // Flatten all samples with metadata
+      const neighbors = [];
+      for (const entry of ktbmDataset) {
+        for (const sampleVec of entry.samples) {
+          if (sampleVec.length !== 126) continue;
+          const dist = euclideanDistance126(featureVec, sampleVec);
+          neighbors.push({
+            label: entry.label,
+            category: entry.category,
+            dist
+          });
+        }
+      }
+
+      if (neighbors.length === 0) return null;
+
+      // Sort ascending by Euclidean distance
+      neighbors.sort((a, b) => a.dist - b.dist);
+      const topK = neighbors.slice(0, Math.min(k, neighbors.length));
+
+      // Inverse-distance weighted voting
+      const voteWeights = {};
+      const categoryMap = {};
+      let totalWeight = 0;
+
+      for (const item of topK) {
+        const weight = 1 / (item.dist + 1e-4);
+        voteWeights[item.label] = (voteWeights[item.label] || 0) + weight;
+        categoryMap[item.label] = item.category;
+        totalWeight += weight;
+      }
+
+      let bestLabel = null;
+      let bestWeight = -1;
+      for (const [label, w] of Object.entries(voteWeights)) {
+        if (w > bestWeight) {
+          bestWeight = w;
+          bestLabel = label;
+        }
+      }
+
+      // Compute calibrated confidence combining vote share & proximity
+      const minDist = topK[0].dist;
+      const proximityScore = Math.exp(-0.22 * minDist); // ~1.0 when dist=0, ~0.5 when dist=3.1
+      const voteShare = bestWeight / (totalWeight || 1);
+      const confidence = Math.min(0.99, Math.max(0.05, voteShare * 0.55 + proximityScore * 0.45));
+
+      return {
+        label: bestLabel,
+        category: categoryMap[bestLabel],
+        confidence,
+        distance: minDist
+      };
+    }
+
+    // =========================================================================
+    // 6. SMART KTBM SENTENCE ASSEMBLY & BAHASA MELAYU TTS
+    // =========================================================================
+    function commitRecognizedSign(label, category) {
+      // Prevent accidental double-commit of identical sign within 1.4s
+      const now = Date.now();
+      if (label === lastCommittedLabel && now - lastCommitTimestamp < 1400) {
+        return;
+      }
+      lastCommittedLabel = label;
+      lastCommitTimestamp = now;
+
+      sentenceTokens.push({ text: label, category });
+      renderSmartSentence();
+
+      if (document.getElementById("autoSpeakToggle").checked) {
+        speakMalayText(label);
+      }
+    }
+
+    function buildFormattedKTBMString(tokens) {
+      if (tokens.length === 0) return "";
+
+      let output = "";
+      let prevType = null;
+      let pendingPrefix = false;
+
+      for (let i = 0; i < tokens.length; i++) {
+        const { text, category } = tokens[i];
+        const isLetter = category === "Huruf KTBM";
+        const isAffix = category === "Imbuhan KTBM";
+        const isPrefix = isAffix && text.endsWith("-") && !text.startsWith("-");
+        const isSuffix = isAffix && text.startsWith("-");
+
+        if (isPrefix) {
+          const cleanPrefix = text.slice(0, -1); // "me-" -> "me"
+          if (output.length > 0 && !output.endsWith(" ")) {
+            output += " ";
+          }
+          output += cleanPrefix;
+          pendingPrefix = true;
+          prevType = "prefix";
+        } else if (isSuffix) {
+          const cleanSuffix = text.slice(1); // "-kan" -> "kan"
+          output += cleanSuffix;
+          pendingPrefix = false;
+          prevType = "suffix";
+        } else if (isLetter) {
+          // Join consecutive fingerspelled letters into one word (S + A + Y + A -> SAYA)
+          if (output.length > 0 && prevType !== "letter" && !pendingPrefix && !output.endsWith(" ")) {
+            output += " ";
+          }
+          output += text.toUpperCase();
+          pendingPrefix = false;
+          prevType = "letter";
+        } else {
+          // Full word / custom phrase
+          if (output.length > 0 && !pendingPrefix && !output.endsWith(" ")) {
+            output += " ";
+          }
+          // Lowercase word if following a prefix like "me" + "Makan" -> "memakan"
+          const formattedWord = pendingPrefix ? text.toLowerCase() : text;
+          output += formattedWord;
+          pendingPrefix = false;
+          prevType = "word";
+        }
+      }
+
+      return output;
+    }
+
+    function renderSmartSentence() {
+      const displayEl = document.getElementById("sentenceDisplay");
+      const formatted = buildFormattedKTBMString(sentenceTokens);
+
+      if (!formatted) {
+        displayEl.innerHTML = `<span class="text-slate-500 font-normal text-sm">Tunjukkan isyarat tangan atau klik butang di bawah untuk membina ayat Bahasa Melayu...</span>`;
+        return;
+      }
+
+      displayEl.textContent = formatted;
+    }
+
+    // Bahasa Melayu Text-to-Speech (TTS)
+    let preferredMalayVoice = null;
+
+    function initSpeechVoices() {
+      if (!("speechSynthesis" in window)) {
+        document.getElementById("ttsVoiceStatus").textContent = "TTS Tidak Disokong";
+        return;
+      }
+      const voices = window.speechSynthesis.getVoices();
+      preferredMalayVoice =
+        voices.find(v => v.lang.toLowerCase() === "ms-my") ||
+        voices.find(v => v.lang.toLowerCase().startsWith("ms")) ||
+        voices.find(v => v.lang.toLowerCase() === "id-id") ||
+        voices[0] || null;
+
+      if (preferredMalayVoice) {
+        document.getElementById("ttsVoiceStatus").textContent = `Suara: ${preferredMalayVoice.lang}`;
+      }
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = initSpeechVoices;
+      initSpeechVoices();
+    }
+
+    function speakMalayText(text) {
+      if (!text || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (preferredMalayVoice) {
+        utterance.voice = preferredMalayVoice;
+      }
+      utterance.lang = preferredMalayVoice?.lang || "ms-MY";
+      utterance.rate = 0.96;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // =========================================================================
+    // 7. MEDIAPIPE HAND LANDMARKER INITIALIZATION & REAL-TIME RENDERING
+    // =========================================================================
+    const HAND_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 4],         // Thumb
+      [0, 5], [5, 6], [6, 7], [7, 8],         // Index
+      [5, 9], [9, 10], [10, 11], [11, 12],    // Middle
+      [9, 13], [13, 14], [14, 15], [15, 16],  // Ring
+      [13, 17], [0, 17], [17, 18], [18, 19], [19, 20] // Pinky & Palm
+    ];
+
+    async function initMediaPipeHands() {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        handLandmarker = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numHands: 2,
+          minHandDetectionConfidence: 0.55,
+          minHandPresenceConfidence: 0.55,
+          minTrackingConfidence: 0.55
+        });
+
+        mpStatusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        mpStatusText.textContent = "MediaPipe Hands Sedia";
+      } catch (err) {
+        console.error("Ralat memuatkan MediaPipe:", err);
+        mpStatusDot.className = "w-2 h-2 rounded-full bg-rose-500";
+        mpStatusText.textContent = "Ralat MediaPipe (Guna Mod Simulasi)";
+        showToast("Tidak dapat memuatkan model MediaPipe. Sila gunakan Mod Simulasi.", "error");
+      }
+    }
+
+    function resizeCanvasToDisplay() {
+      const rect = canvasEl.getBoundingClientRect();
+      if (canvasEl.width !== rect.width || canvasEl.height !== rect.height) {
+        canvasEl.width = rect.width || 640;
+        canvasEl.height = rect.height || 360;
+      }
+    }
+
+    function drawHandSkeletons(results) {
+      resizeCanvasToDisplay();
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+      if (!results || !results.landmarks || results.landmarks.length === 0) {
+        handsDetectedBadge.textContent = "0 Tangan";
+        return;
+      }
+
+      handsDetectedBadge.textContent = `${results.landmarks.length} Tangan`;
+
+      results.landmarks.forEach((landmarks, idx) => {
+        const handedness = results.handednesses?.[idx]?.[0]?.categoryName || "Right";
+        const isLeft = handedness === "Left";
+        const strokeColor = isLeft ? "#38bdf8" : "#10b981"; // Sky for Left, Emerald for Right
+        const labelText = isLeft ? "Tangan Kiri" : "Tangan Kanan";
+
+        // Draw bones (mirror X coordinate to match mirrored video)
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+
+        for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
+          const p1 = landmarks[startIdx];
+          const p2 = landmarks[endIdx];
+          ctx.beginPath();
+          ctx.moveTo((1 - p1.x) * canvasEl.width, p1.y * canvasEl.height);
+          ctx.lineTo((1 - p2.x) * canvasEl.width, p2.y * canvasEl.height);
+          ctx.stroke();
+        }
+
+        // Draw joint nodes
+        landmarks.forEach((pt, jIdx) => {
+          const x = (1 - pt.x) * canvasEl.width;
+          const y = pt.y * canvasEl.height;
+          ctx.beginPath();
+          ctx.arc(x, y, jIdx === 0 ? 6 : 4, 0, Math.PI * 2);
+          ctx.fillStyle = jIdx === 0 ? "#f8fafc" : strokeColor;
+          ctx.fill();
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
+
+        // Draw Handedness Pill above Wrist
+        const wrist = landmarks[0];
+        const wx = (1 - wrist.x) * canvasEl.width;
+        const wy = Math.min(canvasEl.height - 14, wrist.y * canvasEl.height + 24);
+        ctx.font = "bold 12px Inter, sans-serif";
+        const textWidth = ctx.measureText(labelText).width;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.beginPath();
+        ctx.roundRect(wx - textWidth / 2 - 8, wy - 13, textWidth + 16, 20, 8);
+        ctx.fill();
+        ctx.fillStyle = strokeColor;
+        ctx.textAlign = "center";
+        ctx.fillText(labelText, wx, wy + 1);
+      });
+    }
+
+    function drawSimulatedHandSkeleton(featureVec126, label) {
+      resizeCanvasToDisplay();
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+      // Subtle grid background
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvasEl.width; x += 36) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvasEl.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvasEl.height; y += 36) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvasEl.width, y);
+        ctx.stroke();
+      }
+
+      if (!featureVec126) {
+        handsDetectedBadge.textContent = "Mod Simulasi";
+        return;
+      }
+
+      const drawHalf = (offset, centerX, color, title) => {
+        const slice = featureVec126.slice(offset, offset + 63);
+        const hasData = slice.some(v => Math.abs(v) > 1e-4);
+        if (!hasData) return 0;
+
+        const scale = Math.min(canvasEl.width, canvasEl.height) * 0.28;
+        const centerY = canvasEl.height * 0.68;
+
+        const pts = [];
+        for (let i = 0; i < 21; i++) {
+          pts.push({
+            x: centerX + slice[i * 3] * scale,
+            y: centerY + slice[i * 3 + 1] * scale
+          });
+        }
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3.5;
+        for (const [a, b] of HAND_CONNECTIONS) {
+          ctx.beginPath();
+          ctx.moveTo(pts[a].x, pts[a].y);
+          ctx.lineTo(pts[b].x, pts[b].y);
+          ctx.stroke();
+        }
+
+        pts.forEach((p, idx) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, idx === 0 ? 6 : 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = idx === 0 ? "#ffffff" : color;
+          ctx.fill();
+        });
+
+        ctx.font = "bold 12px Inter, sans-serif";
+        ctx.fillStyle = color;
+        ctx.textAlign = "center";
+        ctx.fillText(title, centerX, centerY + 26);
+        return 1;
+      };
+
+      const leftCount = drawHalf(0, canvasEl.width * 0.36, "#38bdf8", "Tangan Kiri (Simulasi)");
+      const rightCount = drawHalf(63, canvasEl.width * 0.62, "#10b981", `Tangan Kanan (${label})`);
+      handsDetectedBadge.textContent = `${leftCount + rightCount} Tangan (Sim)`;
+    }
+
+    function updatePredictionHUD(prediction) {
+      const labelEl = document.getElementById("predLabelText");
+      const catEl = document.getElementById("predCategoryBadge");
+      const confEl = document.getElementById("predConfidenceText");
+      const circleEl = document.getElementById("holdProgressCircle");
+      const pctTextEl = document.getElementById("holdPercentText");
+      const circumference = 125.66;
+
+      if (!prediction || prediction.confidence < confidenceThreshold) {
+        currentCandidateLabel = null;
+        candidateHoldStartTime = 0;
+        labelEl.textContent = "—";
+        catEl.textContent = "Menunggu Isyarat";
+        confEl.textContent = prediction ? `${Math.round(prediction.confidence * 100)}%` : "0%";
+        circleEl.style.strokeDashoffset = circumference;
+        pctTextEl.textContent = "0%";
+        return;
+      }
+
+      const confPct = Math.round(prediction.confidence * 100);
+      labelEl.textContent = prediction.label;
+      catEl.textContent = prediction.category;
+      confEl.textContent = `${confPct}%`;
+
+      // Hold-to-Confirm Logic
+      const now = performance.now();
+      if (currentCandidateLabel !== prediction.label) {
+        currentCandidateLabel = prediction.label;
+        candidateHoldStartTime = now;
+      }
+
+      const elapsed = now - candidateHoldStartTime;
+      const progress = Math.min(1, elapsed / holdDurationMs);
+      circleEl.style.strokeDashoffset = circumference * (1 - progress);
+      pctTextEl.textContent = `${Math.round(progress * 100)}%`;
+
+      if (progress >= 1) {
+        commitRecognizedSign(prediction.label, prediction.category);
+        // Reset hold ring smoothly after commit
+        candidateHoldStartTime = now + 450;
+      }
+    }
+
+    function processSampleRecording(featureVec) {
+      if (!isRecordingSamples) return;
+
+      const now = performance.now();
+      const elapsed = now - recordStartTime;
+      const pct = Math.min(100, (elapsed / RECORD_DURATION_MS) * 100);
+      document.getElementById("recordProgressBar").style.width = `${pct}%`;
+
+      if (featureVec) {
+        // Add subtle jitter in simulation mode so samples vary naturally
+        const vecToStore = isSimulationMode
+          ? featureVec.map(v => (v === 0 ? 0 : Number((v + (Math.random() - 0.5) * 0.025).toFixed(5))))
+          : featureVec;
+        recordedBuffer.push(vecToStore);
+        document.getElementById("recordFrameCounter").textContent = `${recordedBuffer.length} / ${TARGET_RECORD_FRAMES} bingkai`;
+      }
+
+      if (elapsed >= RECORD_DURATION_MS || recordedBuffer.length >= TARGET_RECORD_FRAMES) {
+        finishSampleRecording();
+      }
+    }
+
+    function detectionLoop() {
+      if (!isCameraRunning && !isSimulationMode) return;
+
+      if (isCameraRunning && handLandmarker && videoEl.readyState >= 2) {
+        if (videoEl.currentTime !== lastVideoTime) {
+          lastVideoTime = videoEl.currentTime;
+          const results = handLandmarker.detectForVideo(videoEl, performance.now());
+          drawHandSkeletons(results);
+
+          const feat = extract126DFeatureVector(results);
+          latestFeatureVector = feat;
+          latestDetectedHandsCount = results.landmarks?.length || 0;
+
+          processSampleRecording(feat);
+          const pred = classifyKNN(feat, 5);
+          updatePredictionHUD(pred);
+        }
+      } else if (isSimulationMode) {
+        let simVec = null;
+        if (simulatedSignLabel) {
+          const entry = ktbmDataset.find(d => d.label === simulatedSignLabel);
+          if (entry && entry.samples.length > 0) {
+            // Pick a sample and add tiny live breathing motion
+            const base = entry.samples[0];
+            const wave = Math.sin(performance.now() * 0.006) * 0.012;
+            simVec = base.map(v => (v === 0 ? 0 : v + wave));
+          }
+        }
+        latestFeatureVector = simVec;
+        latestDetectedHandsCount = simVec ? 1 : 0;
+        drawSimulatedHandSkeleton(simVec, simulatedSignLabel || "");
+        processSampleRecording(simVec);
+        const pred = classifyKNN(simVec, 5);
+        updatePredictionHUD(pred);
+      }
+
+      animationFrameId = requestAnimationFrame(detectionLoop);
+    }
+
+    // =========================================================================
+    // 8. CAMERA & SIMULATION MODE CONTROLS
+    // =========================================================================
+    async function startWebcam() {
+      if (!handLandmarker) {
+        showToast("Sila tunggu MediaPipe selesai dimuatkan...", "info");
+        return;
+      }
+
+      stopSimulationMode();
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        await videoEl.play();
+
+        isCameraRunning = true;
+        videoEl.classList.remove("hidden");
+        cameraPlaceholder.classList.add("hidden");
+        liveHud.classList.remove("hidden");
+
+        camModeBadge.textContent = "Kamera Langsung";
+        camModeBadge.className = "px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold";
+        document.getElementById("startCamBtn").textContent = "Kamera Aktif";
+
+        detectionLoop();
+        showToast("Kamera aktif! Tunjukkan tangan anda ke kamera.", "success");
+      } catch (err) {
+        console.warn("Akses kamera ditolak atau tiada kamera:", err);
+        showToast("Kamera tidak dapat diakses. Mengaktifkan Mod Simulasi secara automatik.", "info");
+        startSimulationMode();
+      }
+    }
+
+    function stopWebcam() {
+      isCameraRunning = false;
+      if (videoEl.srcObject) {
+        videoEl.srcObject.getTracks().forEach(track => track.stop());
+        videoEl.srcObject = null;
+      }
+      videoEl.classList.add("hidden");
+      document.getElementById("startCamBtn").textContent = "Hidupkan Kamera";
+    }
+
+    function startSimulationMode() {
+      stopWebcam();
+      isSimulationMode = true;
+      simulatedSignLabel = ktbmDataset[0]?.label || "A";
+
+      cameraPlaceholder.classList.add("hidden");
+      liveHud.classList.remove("hidden");
+      document.getElementById("simControlBar").classList.remove("hidden");
+
+      camModeBadge.textContent = "Mod Simulasi";
+      camModeBadge.className = "px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-semibold";
+
+      renderSimulationButtons();
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      detectionLoop();
+    }
+
+    function stopSimulationMode() {
+      isSimulationMode = false;
+      simulatedSignLabel = null;
+      document.getElementById("simControlBar").classList.add("hidden");
+      if (!isCameraRunning) {
+        liveHud.classList.add("hidden");
+        cameraPlaceholder.classList.remove("hidden");
+        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        camModeBadge.textContent = "Kamera Belum Aktif";
+        camModeBadge.className = "px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300";
+      }
+    }
+
+    function renderSimulationButtons() {
+      const container = document.getElementById("simSignButtons");
+      container.innerHTML = "";
+      ktbmDataset.forEach(item => {
+        const btn = document.createElement("button");
+        const isSelected = simulatedSignLabel === item.label;
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+          isSelected
+            ? "bg-sky-400 text-slate-950 shadow"
+            : "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+        }`;
+        btn.textContent = item.label;
+        btn.onclick = () => {
+          simulatedSignLabel = item.label;
+          renderSimulationButtons();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 9. CUSTOM PHRASE & SIGN TRAINING STUDIO ("Latih Frasa & Isyarat Tersuai")
+    // =========================================================================
+    function startSampleRecording(overrideLabel = null, overrideCategory = null) {
+      if (isRecordingSamples) return;
+
+      const inputLabel = (overrideLabel || document.getElementById("customLabelInput").value).trim();
+      const inputCategory = overrideCategory || document.getElementById("customCategorySelect").value;
+
+      if (!inputLabel) {
+        showToast("Sila masukkan label perkataan atau frasa KTBM terlebih dahulu.", "error");
+        document.getElementById("customLabelInput").focus();
+        return;
+      }
+
+      if (!isCameraRunning && !isSimulationMode) {
+        showToast("Sila hidupkan kamera atau Mod Simulasi sebelum merakam sampel.", "error");
+        return;
+      }
+
+      isRecordingSamples = true;
+      recordingTargetLabel = inputLabel;
+      recordingTargetCategory = inputCategory;
+      recordedBuffer = [];
+      recordStartTime = performance.now();
+
+      const btn = document.getElementById("recordSampleBtn");
+      btn.classList.add("recording-pulse", "from-rose-500", "to-amber-500");
+      btn.classList.remove("from-sky-500", "to-emerald-500");
+      document.getElementById("recordBtnText").textContent = `Merakam "${inputLabel}"... Kekalkan Isyarat!`;
+      document.getElementById("recordStatusHint").textContent = "Sedang menangkap vektor 126D...";
+    }
+
+    function finishSampleRecording() {
+      if (!isRecordingSamples) return;
+      isRecordingSamples = false;
+
+      const btn = document.getElementById("recordSampleBtn");
+      btn.classList.remove("recording-pulse", "from-rose-500", "to-amber-500");
+      btn.classList.add("from-sky-500", "to-emerald-500");
+      document.getElementById("recordBtnText").textContent = "Rakam Sampel (Tahan 2 Saat)";
+      document.getElementById("recordProgressBar").style.width = "0%";
+
+      if (recordedBuffer.length < 3) {
+        document.getElementById("recordStatusHint").textContent = "Tiada tangan dikesan semasa rakaman. Cuba lagi.";
+        showToast("Rakaman gagal: Tiada tangan dikesan dalam bingkai kamera.", "error");
+        return;
+      }
+
+      // Check if label already exists -> append samples; otherwise create new entry
+      const existing = ktbmDataset.find(
+        item => item.label.toLowerCase() === recordingTargetLabel.toLowerCase()
+      );
+
+      if (existing) {
+        existing.samples.push(...recordedBuffer);
+        existing.category = recordingTargetCategory;
+        showToast(`+${recordedBuffer.length} sampel baharu ditambah pada "${existing.label}"!`, "success");
+      } else {
+        ktbmDataset.unshift({
+          label: recordingTargetLabel,
+          category: recordingTargetCategory,
+          samples: recordedBuffer,
+          isDefault: false
+        });
+        showToast(`Isyarat baharu "${recordingTargetLabel}" berjaya dilatih (${recordedBuffer.length} sampel)!`, "success");
+      }
+
+      document.getElementById("recordStatusHint").textContent = `Selesai: ${recordedBuffer.length} sampel disimpan.`;
+      document.getElementById("recordFrameCounter").textContent = `0 / ${TARGET_RECORD_FRAMES} bingkai`;
+      saveDatasetToStorage();
+    }
+
+    // =========================================================================
+    // 10. VOCABULARY LIBRARY RENDERING & MANAGEMENT
+    // =========================================================================
+    function renderVocabularyUI() {
+      const container = document.getElementById("vocabListContainer");
+      const totalSignsEl = document.getElementById("totalSignsCount");
+      const totalSamplesEl = document.getElementById("totalSamplesCount");
+
+      const totalSamples = ktbmDataset.reduce((acc, item) => acc + item.samples.length, 0);
+      totalSignsEl.textContent = ktbmDataset.length;
+      totalSamplesEl.textContent = totalSamples;
+
+      const filtered = activeCategoryFilter === "SEMUA"
+        ? ktbmDataset
+        : ktbmDataset.filter(item => item.category === activeCategoryFilter);
+
+      container.innerHTML = "";
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 border border-dashed border-slate-800 rounded-xl text-xs text-slate-500">
+            Tiada isyarat dalam kategori <strong class="text-slate-300">${activeCategoryFilter}</strong>. Gunakan studio di atas untuk melatih frasa baharu.
+          </div>
+        `;
+        return;
+      }
+
+      const badgeColors = {
+        "Frasa Tersuai": "bg-sky-500/15 text-sky-300 border-sky-500/30",
+        "Kata Ganti & Ucapan": "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+        "Huruf KTBM": "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        "Imbuhan KTBM": "bg-purple-500/15 text-purple-300 border-purple-500/30"
+      };
+
+      filtered.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "p-3 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 flex items-center justify-between gap-2 transition";
+
+        const badgeStyle = badgeColors[item.category] || "bg-slate-800 text-slate-300 border-slate-700";
+
+        card.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-sm text-white truncate">${escapeHtml(item.label)}</span>
+              <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md border ${badgeStyle}">${escapeHtml(item.category)}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1 flex items-center gap-2">
+              <span class="font-mono text-emerald-400">${item.samples.length} sampel</span>
+              <span>•</span>
+              <span>${item.isDefault ? "Templat KTBM" : "Latihan Tersuai"}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-action="test-insert" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold transition cursor-pointer" title="Masukkan ke ayat">
+              + Ayat
+            </button>
+            <button data-action="add-samples" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 text-sky-300 text-[11px] font-semibold transition cursor-pointer" title="Rakam sampel tambahan">
+              + Sampel
+            </button>
+            <button data-action="delete" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-rose-400 text-xs transition cursor-pointer" title="Padam isyarat">
+              ✕
+            </button>
+          </div>
+        `;
+
+        card.querySelector('[data-action="test-insert"]').onclick = () => {
+          commitRecognizedSign(item.label, item.category);
+        };
+
+        card.querySelector('[data-action="add-samples"]').onclick = () => {
+          document.getElementById("customLabelInput").value = item.label;
+          document.getElementById("customCategorySelect").value = item.category;
+          startSampleRecording(item.label, item.category);
+        };
+
+        card.querySelector('[data-action="delete"]').onclick = async () => {
+          const ok = await showConfirmDialog(
+            "Padam Isyarat KTBM",
+            `Adakah anda pasti mahu memadam isyarat "${item.label}" dan kesemua ${item.samples.length} sampelnya?`
+          );
+          if (ok) {
+            ktbmDataset = ktbmDataset.filter(d => d.label !== item.label);
+            saveDatasetToStorage();
+            showToast(`Isyarat "${item.label}" telah dipadam.`, "info");
+          }
+        };
+
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 11. FIREBASE REALTIME DATABASE / CLOUD SYNC BRIDGE
+    // =========================================================================
+    function parseFirebaseEndpoint(rawInput, roomCode) {
+      const trimmed = rawInput.trim();
+      if (!trimmed) return null;
+
+      let baseUrl = "";
+      if (trimmed.startsWith("{")) {
+        // Parse pasted firebaseConfig JSON
+        const parsed = JSON.parse(trimmed);
+        if (parsed.databaseURL) {
+          baseUrl = parsed.databaseURL.replace(/\/$/, "");
+        } else if (parsed.projectId) {
+          baseUrl = `https://${parsed.projectId}-default-rtdb.firebaseio.com`;
+        }
+      } else if (trimmed.startsWith("http")) {
+        baseUrl = trimmed.replace(/\/$/, "");
+      }
+
+      if (!baseUrl) return null;
+      const safeRoom = (roomCode || "ktbm_kelas_utama").replace(/[^a-zA-Z0-9_-]/g, "_");
+      return `${baseUrl}/ktbm_vocabularies/${safeRoom}.json`;
+    }
+
+    async function syncToFirebase() {
+      const rawCfg = document.getElementById("firebaseUrlInput").value;
+      const roomCode = document.getElementById("classroomRoomInput").value;
+
+      try {
+        const endpoint = parseFirebaseEndpoint(rawCfg, roomCode);
+        if (!endpoint) {
+          showToast("Sila masukkan URL Firebase Realtime Database atau JSON config yang sah.", "error");
+          return;
+        }
+
+        localStorage.setItem(FIREBASE_CFG_KEY, JSON.stringify({ rawCfg, roomCode }));
+        document.getElementById("firebaseSyncStatusText").textContent = "Sedang memuat naik ke Firebase...";
+
+        const response = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            dataset: ktbmDataset
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        document.getElementById("firebaseSyncStatusText").textContent = `Berjaya disegerak (${new Date().toLocaleTimeString()})`;
+        document.getElementById("cloudBtnLabel").textContent = "Awan Disegerak ✓";
+        showToast("Perpustakaan KTBM berjaya dimuat naik ke Firebase!", "success");
+      } catch (err) {
+        document.getElementById("firebaseSyncStatusText").textContent = `Ralat segerak: ${err.message}`;
+        showToast(`Gagal menyegerak ke Firebase: ${err.message}`, "error");
+      }
+    }
+
+    async function loadFromFirebase() {
+      const rawCfg = document.getElementById("firebaseUrlInput").value;
+      const roomCode = document.getElementById("classroomRoomInput").value;
+
+      try {
+        const endpoint = parseFirebaseEndpoint(rawCfg, roomCode);
+        if (!endpoint) {
+          showToast("Sila masukkan URL Firebase Realtime Database atau JSON config yang sah.", "error");
+          return;
+        }
+
+        localStorage.setItem(FIREBASE_CFG_KEY, JSON.stringify({ rawCfg, roomCode }));
+        document.getElementById("firebaseSyncStatusText").textContent = "Sedang memuat turun dari Firebase...";
+
+        const response = await fetch(endpoint);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data || !Array.isArray(data.dataset) || data.dataset.length === 0) {
+          showToast("Tiada data KTBM ditemui dalam bilik darjah awan ini.", "info");
+          document.getElementById("firebaseSyncStatusText").textContent = "Bilik kosong di awan";
+          return;
+        }
+
+        ktbmDataset = data.dataset;
+        saveDatasetToStorage();
+        document.getElementById("firebaseSyncStatusText").textContent = `Dimuat turun (${ktbmDataset.length} isyarat)`;
+        document.getElementById("cloudBtnLabel").textContent = "Awan Disegerak ✓";
+        showToast(`Berjaya memuat turun ${ktbmDataset.length} isyarat KTBM dari awan!`, "success");
+      } catch (err) {
+        document.getElementById("firebaseSyncStatusText").textContent = `Ralat muat turun: ${err.message}`;
+        showToast(`Gagal memuat turun dari Firebase: ${err.message}`, "error");
+      }
+    }
+
+    // =========================================================================
+    // 12. EVENT LISTENERS & INITIAL BOOTSTRAP
+    // =========================================================================
+    document.getElementById("startCamBtn").addEventListener("click", startWebcam);
+    document.getElementById("toggleSimBtn").addEventListener("click", startSimulationMode);
+    document.getElementById("stopSimBtn").addEventListener("click", stopSimulationMode);
+
+    // Hold duration & confidence threshold sliders
+    document.getElementById("holdDurationRange").addEventListener("input", (e) => {
+      const val = parseFloat(e.target.value);
+      holdDurationMs = val * 1000;
+      document.getElementById("holdDurationVal").textContent = `${val.toFixed(1)}s`;
+    });
+
+    document.getElementById("confThresholdRange").addEventListener("input", (e) => {
+      const val = parseInt(e.target.value, 10);
+      confidenceThreshold = val / 100;
+      document.getElementById("confThresholdVal").textContent = `${val}%`;
+    });
+
+    // Sentence controls
+    document.getElementById("speakSentenceBtn").addEventListener("click", () => {
+      const text = buildFormattedKTBMString(sentenceTokens);
+      if (!text) {
+        showToast("Tiada ayat untuk disebut lagi.", "info");
+        return;
+      }
+      speakMalayText(text);
+    });
+
+    document.getElementById("addSpaceBtn").addEventListener("click", () => {
+      sentenceTokens.push({ text: " ", category: "Space" });
+      renderSmartSentence();
+    });
+
+    document.getElementById("backspaceBtn").addEventListener("click", () => {
+      sentenceTokens.pop();
+      renderSmartSentence();
+    });
+
+    document.getElementById("clearSentenceBtn").addEventListener("click", () => {
+      sentenceTokens = [];
+      lastCommittedLabel = null;
+      renderSmartSentence();
+    });
+
+    // Custom Phrase Recording button (Press & Hold or Click-to-Record 2s)
+    const recordBtn = document.getElementById("recordSampleBtn");
+    recordBtn.addEventListener("mousedown", () => startSampleRecording());
+    recordBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      startSampleRecording();
+    }, { passive: false });
+
+    // Category filter tabs
+    document.querySelectorAll(".cat-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        activeCategoryFilter = tab.dataset.cat;
+        document.querySelectorAll(".cat-tab").forEach(t => {
+          t.className = "cat-tab px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 hover:bg-slate-800 font-semibold text-[11px] whitespace-nowrap cursor-pointer";
+        });
+        tab.className = "cat-tab px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] whitespace-nowrap cursor-pointer";
+        renderVocabularyUI();
+      });
+    });
+
+    // Export / Import / Reset Dataset
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(ktbmDataset, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ktbm-dataset-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Fail JSON dataset KTBM telah dieksport.", "success");
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported)) throw new Error("Format JSON tidak sah.");
+          ktbmDataset = imported;
+          saveDatasetToStorage();
+          showToast(`Berjaya mengimport ${ktbmDataset.length} isyarat KTBM!`, "success");
+        } catch (err) {
+          showToast("Gagal mengimport fail JSON: Format tidak sah.", "error");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("resetDefaultsBtn").addEventListener("click", async () => {
+      const ok = await showConfirmDialog(
+        "Tetapkan Semula Dataset KTBM",
+        "Ini akan memulihkan templat asal KTBM (Huruf, Kata Ganti, Ucapan & Imbuhan) dan memadam frasa tersuai tempatan. Teruskan?"
+      );
+      if (ok) {
+        ktbmDataset = getDefaultKTBMDataset();
+        saveDatasetToStorage();
+        showToast("Dataset KTBM telah ditetapkan semula ke templat asal.", "info");
+      }
+    });
+
+    // Firebase Modal Controls
+    document.getElementById("openCloudModalBtn").addEventListener("click", () => {
+      try {
+        const savedCfg = JSON.parse(localStorage.getItem(FIREBASE_CFG_KEY) || "null");
+        if (savedCfg) {
+          document.getElementById("firebaseUrlInput").value = savedCfg.rawCfg || "";
+          document.getElementById("classroomRoomInput").value = savedCfg.roomCode || "ktbm_kelas_utama";
+        }
+      } catch (_) {}
+      document.getElementById("cloudModal").classList.remove("hidden");
+    });
+
+    document.getElementById("closeCloudModalBtn").addEventListener("click", () => {
+      document.getElementById("cloudModal").classList.add("hidden");
+    });
+
+    document.getElementById("syncToFirebaseBtn").addEventListener("click", syncToFirebase);
+    document.getElementById("loadFromFirebaseBtn").addEventListener("click", loadFromFirebase);
+
+    // Initialize Application
+    loadDatasetFromStorage();
+    renderVocabularyUI();
+    initMediaPipeHands();
+  </script>
+</body>
+</html>
