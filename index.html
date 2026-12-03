@@ -89,8 +89,50 @@
   <!-- Main Content Grid -->
   <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-    <!-- LEFT COLUMN: Camera Viewport, Controls & Sentence Assembly (7 cols on desktop) -->
+    <!-- LEFT COLUMN: Sentence Assembly, Camera Viewport & Controls (7 cols on desktop) -->
     <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- Bahasa Melayu Sentence Assembly & TTS Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white">Pembina Ayat Bahasa Melayu (KTBM)</h2>
+            <p class="text-xs text-slate-400">Ejaan huruf dicantum automatik &amp; imbuhan (me-, -kan, -lah) disambung mengikut tatabahasa</p>
+          </div>
+          <span id="tokenCountBadge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-medium text-slate-300">0 Perkataan</span>
+        </div>
+
+        <!-- Assembled Sentence Box -->
+        <div id="sentenceOutputBox" class="min-h-[76px] w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center gap-1.5 text-base sm:text-lg font-semibold text-white">
+          <span class="text-sm font-normal text-slate-500 italic">Ayat yang dikesan akan muncul di sini...</span>
+        </div>
+
+        <!-- Sentence Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="speakSentenceBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            Sebut Ayat (BM)
+          </button>
+
+          <button id="addSpaceBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            + Ruang
+          </button>
+
+          <button id="backspaceSentenceBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Padam Terakhir
+          </button>
+
+          <button id="copySentenceBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Salin Teks
+          </button>
+
+          <button id="clearSentenceBtn" type="button" class="ml-auto px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
+            Kosongkan
+          </button>
+        </div>
+      </div>
 
       <!-- Camera / Canvas Card -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
@@ -168,39 +210,39 @@
           </div>
 
           <!-- Live Prediction HUD Overlay (Bottom of Video) -->
-          <div class="absolute bottom-3 left-3 right-3 z-10 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
+          <!-- Live Prediction HUD Overlay (Compact Bottom-Left of Video) -->
+          <div class="absolute bottom-2 left-2 right-2 sm:right-auto sm:min-w-[260px] sm:max-w-[340px] z-10 bg-slate-900/80 backdrop-blur-md border border-slate-700/70 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2.5">
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 mb-0.5">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Isyarat Dikesan</span>
-                <span id="detectedCategoryBadge" class="hidden px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] uppercase tracking-wider font-semibold text-slate-400">Isyarat Dikesan</span>
+                <span id="detectedCategoryBadge" class="hidden px-1.5 py-0 rounded text-[9px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                   -
                 </span>
-                <span id="detectedMotionBadge" class="hidden px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <span id="detectedMotionBadge" class="hidden px-1.5 py-0 rounded text-[9px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                   Statik
                 </span>
               </div>
-              <div class="flex items-baseline gap-2.5">
-                <span id="livePredictionLabel" class="text-lg sm:text-2xl font-extrabold text-white truncate">Menunggu Isyarat...</span>
-                <span id="liveConfidenceText" class="text-xs font-mono text-emerald-400">0%</span>
+              <div class="flex items-baseline gap-2">
+                <span id="livePredictionLabel" class="text-xs sm:text-sm font-bold text-white truncate">Menunggu Isyarat...</span>
+                <span id="liveConfidenceText" class="text-[11px] font-mono text-emerald-400">0%</span>
               </div>
               <!-- Confidence Progress Bar -->
-              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+              <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1">
                 <div id="confidenceBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
               </div>
             </div>
 
             <!-- Hold-to-Confirm Circular Progress Ring -->
             <div class="flex flex-col items-center shrink-0">
-              <div class="relative w-12 h-12 flex items-center justify-center">
-                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
-                  <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="4" fill="transparent" class="text-slate-800" />
-                  <circle id="holdRingProgress" cx="24" cy="24" r="20" stroke="currentColor" stroke-width="4" fill="transparent"
+              <div class="relative w-8 h-8 flex items-center justify-center">
+                <svg class="w-8 h-8 -rotate-90" viewBox="0 0 48 48">
+                  <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="5" fill="transparent" class="text-slate-800" />
+                  <circle id="holdRingProgress" cx="24" cy="24" r="20" stroke="currentColor" stroke-width="5" fill="transparent"
                     stroke-dasharray="125.66" stroke-dashoffset="125.66" stroke-linecap="round"
                     class="text-emerald-400 transition-all duration-75" />
                 </svg>
-                <span id="holdPercentText" class="absolute text-[10px] font-bold text-slate-300">0%</span>
+                <span id="holdPercentText" class="absolute text-[9px] font-bold text-slate-300">0%</span>
               </div>
-              <span class="text-[10px] text-slate-400 mt-0.5">Kunci Ayat</span>
             </div>
           </div>
         </div>
@@ -264,48 +306,6 @@
               <input id="holdSlider" type="range" min="300" max="1500" step="100" value="700" class="w-full accent-indigo-500 cursor-pointer" />
             </div>
           </div>
-        </div>
-      </div>
-
-      <!-- Bahasa Melayu Sentence Assembly & TTS Card -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-bold text-white">Pembina Ayat Bahasa Melayu (KTBM)</h2>
-            <p class="text-xs text-slate-400">Ejaan huruf dicantum automatik &amp; imbuhan (me-, -kan, -lah) disambung mengikut tatabahasa</p>
-          </div>
-          <span id="tokenCountBadge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-medium text-slate-300">0 Perkataan</span>
-        </div>
-
-        <!-- Assembled Sentence Box -->
-        <div id="sentenceOutputBox" class="min-h-[76px] w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center gap-1.5 text-base sm:text-lg font-semibold text-white">
-          <span class="text-sm font-normal text-slate-500 italic">Ayat yang dikesan akan muncul di sini...</span>
-        </div>
-
-        <!-- Sentence Actions -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="speakSentenceBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-            </svg>
-            Sebut Ayat (BM)
-          </button>
-
-          <button id="addSpaceBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-            + Ruang
-          </button>
-
-          <button id="backspaceSentenceBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-            Padam Terakhir
-          </button>
-
-          <button id="copySentenceBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-            Salin Teks
-          </button>
-
-          <button id="clearSentenceBtn" type="button" class="ml-auto px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
-            Kosongkan
-          </button>
         </div>
       </div>
     </section>
@@ -486,12 +486,12 @@
     // =========================================================================
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyC42W3SUoOXlR-sMAlWBvp3MXzlia7tvoE",
-    authDomain: "ktbm-camera-detector.firebaseapp.com",
+      authDomain: "ktbm-camera-detector.firebaseapp.com",
       databaseURL: "https://ktbm-camera-detector-default-rtdb.asia-southeast1.firebasedatabase.app",
       projectId: "ktbm-camera-detector",
-    storageBucket: "ktbm-camera-detector.firebasestorage.app",
-    messagingSenderId: "131630034335",
-    appId: "1:131630034335:web:0102611430b1df5bd921aa"
+      storageBucket: "ktbm-camera-detector.firebasestorage.app",
+      messagingSenderId: "131630034335",
+      appId: "1:131630034335:web:0102611430b1df5bd921aa"
     };
     const DEFAULT_CLASSROOM_ROOM = "ktbm_kelas_utama";
 
